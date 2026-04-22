@@ -7,30 +7,34 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		11FD6F4D22835A6B00775EAA /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FD6F4C22835A6B00775EAA /* AppDelegate.swift */; };
 		11FD6F4F22835A6B00775EAA /* Shaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = 11FD6F4E22835A6B00775EAA /* Shaders.metal */; };
 		11FD6F5222835A6B00775EAA /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FD6F5122835A6B00775EAA /* Renderer.swift */; };
 		11FD6F5422835A6B00775EAA /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FD6F5322835A6B00775EAA /* ViewController.swift */; };
-		11FD6F5722835A6B00775EAA /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 11FD6F5522835A6B00775EAA /* Main.storyboard */; };
 		11FD6F5922835A6B00775EAA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 11FD6F5822835A6B00775EAA /* Assets.xcassets */; };
 		718E55BA2289C30A00A9B13B /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = 718E55B92289C30A00A9B13B /* README.md */; };
+		D66B2B592F9567400028DBC3 /* Lidar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D66B2B582F9567400028DBC3 /* Lidar.swift */; };
+		D66B2B5B2F9567410028DBC3 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D66B2B5A2F9567410028DBC3 /* ContentView.swift */; };
+		D66B2B5D2F956B980028DBC3 /* SocketStreamClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D66B2B5C2F956B980028DBC3 /* SocketStreamClient.swift */; };
+		D66B2B602F95A2240028DBC3 /* SocketIO in Frameworks */ = {isa = PBXBuildFile; productRef = D66B2B5F2F95A2240028DBC3 /* SocketIO */; };
+		D66B2B622F99353A0028DBC3 /* Config.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = D66B2B612F99353A0028DBC3 /* Config.xcconfig */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		11FD6F4922835A6B00775EAA /* ARDepthDataExample.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ARDepthDataExample.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		11FD6F4C22835A6B00775EAA /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		11FD6F4922835A6B00775EAA /* Lidar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Lidar.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		11FD6F4E22835A6B00775EAA /* Shaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Shaders.metal; sourceTree = "<group>"; };
 		11FD6F5022835A6B00775EAA /* ShaderTypes.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ShaderTypes.h; sourceTree = "<group>"; };
 		11FD6F5122835A6B00775EAA /* Renderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Renderer.swift; sourceTree = "<group>"; };
 		11FD6F5322835A6B00775EAA /* ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewController.swift; sourceTree = "<group>"; };
-		11FD6F5622835A6B00775EAA /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		11FD6F5822835A6B00775EAA /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		11FD6F5D22835A6B00775EAA /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		11FD6F5E22835A6B00775EAA /* ARDepthDataExampleSwift-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "ARDepthDataExampleSwift-Bridging-Header.h"; sourceTree = "<group>"; };
-		2B5028A212BE319A0620E134 /* SampleCode.xcconfig */ = {isa = PBXFileReference; name = SampleCode.xcconfig; path = Configuration/SampleCode.xcconfig; sourceTree = "<group>"; };
 		718E55B92289C30A00A9B13B /* README.md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
-		B24B549C074DA7251A82B241 /* LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = LICENSE.txt; sourceTree = "<group>"; };
-		DEA7FABAACADB2E49BBF3FDC /* LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = LICENSE.txt; sourceTree = "<group>"; };
+		D66B2B582F9567400028DBC3 /* Lidar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lidar.swift; sourceTree = "<group>"; };
+		D66B2B5A2F9567410028DBC3 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		D66B2B5C2F956B980028DBC3 /* SocketStreamClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocketStreamClient.swift; sourceTree = "<group>"; };
+		D66B2B612F99353A0028DBC3 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+		D66B2B632F9935F70028DBC3 /* Lidar-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Lidar-Bridging-Header.h"; sourceTree = "<group>"; };
+		D66B2B652F9937850028DBC3 /* Lidar-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Lidar-Bridging-Header.h"; sourceTree = "<group>"; };
+		D66B2B662F9937850028DBC3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -38,6 +42,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D66B2B602F95A2240028DBC3 /* SocketIO in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -48,61 +53,52 @@
 			isa = PBXGroup;
 			children = (
 				718E55B92289C30A00A9B13B /* README.md */,
-				DEA7FABAACADB2E49BBF3FDC /* LICENSE.txt */,
-				11FD6F4B22835A6B00775EAA /* ARDepthDataExample */,
+				11FD6F4B22835A6B00775EAA /* src */,
 				11FD6F4A22835A6B00775EAA /* Products */,
 				46FF067DEC8D5FBEC3E65789 /* Configuration */,
-				A4415912580145BD9ADC7D95 /* LICENSE */,
+				D66B2B642F9937850028DBC3 /* Lidar */,
 			);
 			sourceTree = "<group>";
 		};
 		11FD6F4A22835A6B00775EAA /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				11FD6F4922835A6B00775EAA /* ARDepthDataExample.app */,
+				11FD6F4922835A6B00775EAA /* Lidar.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		11FD6F4B22835A6B00775EAA /* ARDepthDataExample */ = {
+		11FD6F4B22835A6B00775EAA /* src */ = {
 			isa = PBXGroup;
 			children = (
-				11FD6F4C22835A6B00775EAA /* AppDelegate.swift */,
 				11FD6F4E22835A6B00775EAA /* Shaders.metal */,
 				11FD6F5022835A6B00775EAA /* ShaderTypes.h */,
 				11FD6F5122835A6B00775EAA /* Renderer.swift */,
 				11FD6F5322835A6B00775EAA /* ViewController.swift */,
-				11FD6F5522835A6B00775EAA /* Main.storyboard */,
 				11FD6F5822835A6B00775EAA /* Assets.xcassets */,
 				11FD6F5D22835A6B00775EAA /* Info.plist */,
-				11FD6F5E22835A6B00775EAA /* ARDepthDataExampleSwift-Bridging-Header.h */,
+				D66B2B582F9567400028DBC3 /* Lidar.swift */,
+				D66B2B5A2F9567410028DBC3 /* ContentView.swift */,
+				D66B2B5C2F956B980028DBC3 /* SocketStreamClient.swift */,
+				D66B2B632F9935F70028DBC3 /* Lidar-Bridging-Header.h */,
 			);
-			path = ARDepthDataExample;
+			path = src;
 			sourceTree = "<group>";
 		};
 		46FF067DEC8D5FBEC3E65789 /* Configuration */ = {
 			isa = PBXGroup;
 			children = (
-				2B5028A212BE319A0620E134 /* SampleCode.xcconfig */,
+				D66B2B612F99353A0028DBC3 /* Config.xcconfig */,
 			);
 			name = Configuration;
-			sourceTree = "<group>";
-		};
-		A4415912580145BD9ADC7D95 /* LICENSE */ = {
-			isa = PBXGroup;
-			children = (
-				B24B549C074DA7251A82B241 /* LICENSE.txt */,
-			);
-			name = LICENSE;
-			path = .;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		11FD6F4822835A6B00775EAA /* ARDepthDataExample */ = {
+		11FD6F4822835A6B00775EAA /* Lidar */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 11FD6F6122835A6B00775EAA /* Build configuration list for PBXNativeTarget "ARDepthDataExample" */;
+			buildConfigurationList = 11FD6F6122835A6B00775EAA /* Build configuration list for PBXNativeTarget "Lidar" */;
 			buildPhases = (
 				11FD6F4522835A6B00775EAA /* Sources */,
 				11FD6F4622835A6B00775EAA /* Frameworks */,
@@ -112,9 +108,9 @@
 			);
 			dependencies = (
 			);
-			name = ARDepthDataExample;
+			name = Lidar;
 			productName = ARMatteExampleSwift;
-			productReference = 11FD6F4922835A6B00775EAA /* ARDepthDataExample.app */;
+			productReference = 11FD6F4922835A6B00775EAA /* Lidar.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -133,7 +129,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 11FD6F4422835A6B00775EAA /* Build configuration list for PBXProject "ARDepthDataExample" */;
+			buildConfigurationList = 11FD6F4422835A6B00775EAA /* Build configuration list for PBXProject "Lidar" */;
 			compatibilityVersion = "Xcode 9.3";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -142,11 +138,14 @@
 				Base,
 			);
 			mainGroup = 11FD6F4022835A6B00775EAA;
+			packageReferences = (
+				D66B2B5E2F95A2240028DBC3 /* XCRemoteSwiftPackageReference "socket" */,
+			);
 			productRefGroup = 11FD6F4A22835A6B00775EAA /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				11FD6F4822835A6B00775EAA /* ARDepthDataExample */,
+				11FD6F4822835A6B00775EAA /* Lidar */,
 			);
 		};
 /* End PBXProject section */
@@ -157,8 +156,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				11FD6F5922835A6B00775EAA /* Assets.xcassets in Resources */,
+				D66B2B622F99353A0028DBC3 /* Config.xcconfig in Resources */,
 				718E55BA2289C30A00A9B13B /* README.md in Resources */,
-				11FD6F5722835A6B00775EAA /* Main.storyboard in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -170,29 +169,19 @@
 			buildActionMask = 2147483647;
 			files = (
 				11FD6F4F22835A6B00775EAA /* Shaders.metal in Sources */,
+				D66B2B5D2F956B980028DBC3 /* SocketStreamClient.swift in Sources */,
 				11FD6F5222835A6B00775EAA /* Renderer.swift in Sources */,
+				D66B2B5B2F9567410028DBC3 /* ContentView.swift in Sources */,
 				11FD6F5422835A6B00775EAA /* ViewController.swift in Sources */,
-				11FD6F4D22835A6B00775EAA /* AppDelegate.swift in Sources */,
+				D66B2B592F9567400028DBC3 /* Lidar.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
-/* Begin PBXVariantGroup section */
-		11FD6F5522835A6B00775EAA /* Main.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				11FD6F5622835A6B00775EAA /* Base */,
-			);
-			name = Main.storyboard;
-			sourceTree = "<group>";
-		};
-/* End PBXVariantGroup section */
-
 /* Begin XCBuildConfiguration section */
 		11FD6F5F22835A6B00775EAA /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 2B5028A212BE319A0620E134 /* SampleCode.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -257,7 +246,6 @@
 		};
 		11FD6F6022835A6B00775EAA /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 2B5028A212BE319A0620E134 /* SampleCode.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -316,13 +304,12 @@
 		};
 		11FD6F6222835A6B00775EAA /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 2B5028A212BE319A0620E134 /* SampleCode.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = TRART5678Z;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				EXCLUDED_ARCHS = arm64e;
 				INFOPLIST_FILE = ARDepthDataExample/Info.plist;
@@ -333,6 +320,7 @@
 				);
 				PRIVATE_HEADERS_FOLDER_PATH = "";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.example.apple-samplecode.ARDepthDataExample${SAMPLE_CODE_DISAMBIGUATOR}${SAMPLE_CODE_DISAMBIGUATOR}";
+				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = com.neelparpia.Lidar;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -345,13 +333,12 @@
 		};
 		11FD6F6322835A6B00775EAA /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 2B5028A212BE319A0620E134 /* SampleCode.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = TRART5678Z;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				EXCLUDED_ARCHS = arm64e;
 				INFOPLIST_FILE = ARDepthDataExample/Info.plist;
@@ -362,6 +349,7 @@
 				);
 				PRIVATE_HEADERS_FOLDER_PATH = "";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.example.apple-samplecode.ARDepthDataExample${SAMPLE_CODE_DISAMBIGUATOR}${SAMPLE_CODE_DISAMBIGUATOR}";
+				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = com.neelparpia.Lidar;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -375,7 +363,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		11FD6F4422835A6B00775EAA /* Build configuration list for PBXProject "ARDepthDataExample" */ = {
+		11FD6F4422835A6B00775EAA /* Build configuration list for PBXProject "Lidar" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				11FD6F5F22835A6B00775EAA /* Debug */,
@@ -384,7 +372,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		11FD6F6122835A6B00775EAA /* Build configuration list for PBXNativeTarget "ARDepthDataExample" */ = {
+		11FD6F6122835A6B00775EAA /* Build configuration list for PBXNativeTarget "Lidar" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				11FD6F6222835A6B00775EAA /* Debug */,
@@ -394,6 +382,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		D66B2B5E2F95A2240028DBC3 /* XCRemoteSwiftPackageReference "socket" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/socketio/socket.io-client-swift";
+			requirement = {
+				branch = master;
+				kind = branch;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		D66B2B5F2F95A2240028DBC3 /* SocketIO */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D66B2B5E2F95A2240028DBC3 /* XCRemoteSwiftPackageReference "socket" */;
+			productName = SocketIO;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 11FD6F4122835A6B00775EAA /* Project object */;
 }

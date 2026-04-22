@@ -1,9 +1,6 @@
-/*
-See the LICENSE.txt file for this sample’s licensing information.
+#ifndef ARDepthDataExampleSwift_Bridging_Header_h
+#define ARDepthDataExampleSwift_Bridging_Header_h
 
-Abstract:
-Bridging header for shared shader types.
-*/
+#import "../src/ShaderTypes.h"
 
-#import "ShaderTypes.h"
-
+#endif /* ARDepthDataExampleSwift_Bridging_Header_h */

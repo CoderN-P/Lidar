@@ -1,7 +1,4 @@
 /*
-See the LICENSE.txt file for this sample’s licensing information.
-
-Abstract:
 The host app renderer.
 */
 
@@ -41,13 +38,9 @@ class Renderer {
     // An object that holds vertex information for source and destination rendering.
     var imagePlaneVertexBuffer: MTLBuffer!
     
-    // An object that defines the Metal shaders that render the camera image and fog.
-    var fogPipelineState: MTLRenderPipelineState!
+    // An object that defines the Metal shaders that render the depth-colored image.
+    var depthColorPipelineState: MTLRenderPipelineState!
 
-    // Textures used to transfer the current camera image to the GPU for rendering.
-    var cameraImageTextureY: CVMetalTexture?
-    var cameraImageTextureCbCr: CVMetalTexture?
-    
     // A texture used to store depth information from the current frame.
     var depthTexture: CVMetalTexture?
     
@@ -170,11 +163,11 @@ class Renderer {
         CVMetalTextureCacheCreate(nil, nil, device, nil, &textureCache)
         cameraImageTextureCache = textureCache
         
-        // Define the shaders that will render the camera image and fog on the GPU.
+        // Define the shaders that will render the depth-colored image on the GPU.
         let fogVertexFunction = defaultLibrary.makeFunction(name: "fogVertexTransform")!
-        let fogFragmentFunction = defaultLibrary.makeFunction(name: "fogFragmentShader")!
+        let fogFragmentFunction = defaultLibrary.makeFunction(name: "depthColorFragmentShader")!
         let fogPipelineStateDescriptor = MTLRenderPipelineDescriptor()
-        fogPipelineStateDescriptor.label = "MyFogPipeline"
+        fogPipelineStateDescriptor.label = "DepthColorPipeline"
         fogPipelineStateDescriptor.rasterSampleCount = renderDestination.sampleCount
         fogPipelineStateDescriptor.vertexFunction = fogVertexFunction
         fogPipelineStateDescriptor.fragmentFunction = fogFragmentFunction
@@ -183,9 +176,9 @@ class Renderer {
 
         // Initialize the pipeline.
         do {
-            try fogPipelineState = device.makeRenderPipelineState(descriptor: fogPipelineStateDescriptor)
+            try depthColorPipelineState = device.makeRenderPipelineState(descriptor: fogPipelineStateDescriptor)
         } catch let error {
-            print("Failed to create fog pipeline state, error \(error)")
+            print("Failed to create depth color pipeline state, error \(error)")
         }
         
         // Create the command queue for one frame of rendering work.
@@ -200,9 +193,6 @@ class Renderer {
             return
         }
         
-        // Prepare the current frame's camera image for transfer to the GPU.
-        updateCameraImageTextures(frame: currentFrame)
-        
         // Prepare the current frame's depth and confidence images for transfer to the GPU.
         updateARDepthTexures(frame: currentFrame)
         
@@ -213,15 +203,6 @@ class Renderer {
         }
     }
         
-    // Creates two textures (Y and CbCr) to transfer the current frame's camera image to the GPU for rendering.
-    func updateCameraImageTextures(frame: ARFrame) {
-        if CVPixelBufferGetPlaneCount(frame.capturedImage) < 2 {
-            return
-        }
-        cameraImageTextureY = createTexture(fromPixelBuffer: frame.capturedImage, pixelFormat: .r8Unorm, planeIndex: 0)
-        cameraImageTextureCbCr = createTexture(fromPixelBuffer: frame.capturedImage, pixelFormat: .rg8Unorm, planeIndex: 1)
-    }
-
     // Assigns an appropriate MTL pixel format given the argument pixel-buffer's format.
     fileprivate func setMTLPixelFormat(_ texturePixelFormat: inout MTLPixelFormat?, basedOn pixelBuffer: CVPixelBuffer!) {
         if CVPixelBufferGetPixelFormatType(pixelBuffer) == kCVPixelFormatType_DepthFloat32 {
@@ -290,10 +271,10 @@ class Renderer {
         }
     }
     
-    // Schedules the camera image and fog to be rendered on the GPU.
+    // Schedules the depth-colored image to be rendered on the GPU.
     func doFogRenderPass(renderEncoder: MTLRenderCommandEncoder) {
-        guard let cameraImageY = cameraImageTextureY, let cameraImageCbCr = cameraImageTextureCbCr,
-            let confidenceTexture = confidenceTexture else {
+        guard let confidenceTexture = confidenceTexture,
+              filteredDepthTexture != nil else {
             return
         }
 
@@ -302,17 +283,15 @@ class Renderer {
 
         // Set render command encoder state.
         renderEncoder.setCullMode(.none)
-        renderEncoder.setRenderPipelineState(fogPipelineState)
+        renderEncoder.setRenderPipelineState(depthColorPipelineState)
 
         // Setup plane vertex buffers.
         renderEncoder.setVertexBuffer(imagePlaneVertexBuffer, offset: 0, index: 0)
         renderEncoder.setVertexBuffer(imagePlaneVertexBuffer, offset: 0, index: 1)
 
-        // Setup textures for the fog fragment shader.
-        renderEncoder.setFragmentTexture(CVMetalTextureGetTexture(cameraImageY), index: 0)
-        renderEncoder.setFragmentTexture(CVMetalTextureGetTexture(cameraImageCbCr), index: 1)
-        renderEncoder.setFragmentTexture(filteredDepthTexture, index: 2)
-        renderEncoder.setFragmentTexture(CVMetalTextureGetTexture(confidenceTexture), index: 3)
+        // Setup textures for the depth color fragment shader.
+        renderEncoder.setFragmentTexture(filteredDepthTexture, index: 0)
+        renderEncoder.setFragmentTexture(CVMetalTextureGetTexture(confidenceTexture), index: 1)
         // Draw final quad to display
         renderEncoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         renderEncoder.popDebugGroup()

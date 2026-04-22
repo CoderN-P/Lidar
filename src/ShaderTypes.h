@@ -1,7 +1,4 @@
 /*
-See the LICENSE.txt file for this sample’s licensing information.
-
-Abstract:
 Types and enums that are shared between shaders and the host app code.
 */
 

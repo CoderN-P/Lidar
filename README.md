@@ -1,6 +1,3 @@
-# Creating a fog effect using scene depth
+# Lidar
 
-Apply virtual fog to the physical environment using a depth buffer.
-
-
-For more information on how to make a great sample, see the [Creating a fog effect using scene depth](https://developer.apple.com/documentation/arkit/creating-a-fog-effect-using-scene-depth?).
+Simple iOS app built off of https://developer.apple.com/documentation/arkit/creating-a-fog-effect-using-scene-depth for displaying depth data and streaming it to a socket.io server to be used for obstacle avoidance in [TRACER](https://github.com/CoderN-P/TRACER).

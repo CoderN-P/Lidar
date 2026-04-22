@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "11FD6F4822835A6B00775EAA"
-               BuildableName = "ARDepthDataExample.app"
-               BlueprintName = "ARDepthDataExample"
-               ReferencedContainer = "container:ARDepthDataExample.xcodeproj">
+               BuildableName = "Lidar.app"
+               BlueprintName = "Lidar"
+               ReferencedContainer = "container:Lidar.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -45,9 +45,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "11FD6F4822835A6B00775EAA"
-            BuildableName = "ARDepthDataExample.app"
-            BlueprintName = "ARDepthDataExample"
-            ReferencedContainer = "container:ARDepthDataExample.xcodeproj">
+            BuildableName = "Lidar.app"
+            BlueprintName = "Lidar"
+            ReferencedContainer = "container:Lidar.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -62,9 +62,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "11FD6F4822835A6B00775EAA"
-            BuildableName = "ARDepthDataExample.app"
-            BlueprintName = "ARDepthDataExample"
-            ReferencedContainer = "container:ARDepthDataExample.xcodeproj">
+            BuildableName = "Lidar.app"
+            BlueprintName = "Lidar"
+            ReferencedContainer = "container:Lidar.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>
