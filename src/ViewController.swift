@@ -21,6 +21,18 @@ class ViewController: UIViewController, MTKViewDelegate, ARSessionDelegate {
     private let metalView = MTKView(frame: .zero)
     private let gridColumns = 50
     private let gridRows = 20
+    private let defaultGridWorldWidthMeters: Float = 2.0
+    private let defaultGridWorldHeightMeters: Float = 4.0
+    private let defaultOverlayReferenceDepthMeters: Float = 2.5
+    private lazy var gridWorldWidthMeters: Float = {
+        readInfoPlistFloat(key: "GridWorldWidthMeters", defaultValue: defaultGridWorldWidthMeters)
+    }()
+    private lazy var gridWorldHeightMeters: Float = {
+        readInfoPlistFloat(key: "GridWorldHeightMeters", defaultValue: defaultGridWorldHeightMeters)
+    }()
+    private lazy var overlayReferenceDepthMeters: Float = {
+        readInfoPlistFloat(key: "OverlayReferenceDepthMeters", defaultValue: defaultOverlayReferenceDepthMeters)
+    }()
     private let emissionIntervalSeconds: CFTimeInterval = 0.05
     private var lastEmissionTime: CFTimeInterval = 0
     private var socketClient: SocketStreamClient?
@@ -58,6 +70,9 @@ class ViewController: UIViewController, MTKViewDelegate, ARSessionDelegate {
 
         // Configure the renderer to draw to the view.
         renderer = Renderer(session: session, metalDevice: metalView.device!, renderDestination: metalView)
+        renderer.gridWorldWidthMeters = gridWorldWidthMeters
+        renderer.gridWorldHeightMeters = gridWorldHeightMeters
+        renderer.overlayReferenceDepthMeters = overlayReferenceDepthMeters
         
         // Schedule the screen to be drawn for the first time.
         renderer.drawRectResized(size: metalView.bounds.size)
@@ -195,7 +210,13 @@ class ViewController: UIViewController, MTKViewDelegate, ARSessionDelegate {
             return
         }
 
-        guard let grid = makeCameraRelativeDepthGrid(frame: frame, columns: gridColumns, rows: gridRows) else {
+        guard let grid = makeCameraRelativeDepthGrid(
+            frame: frame,
+            columns: gridColumns,
+            rows: gridRows,
+            worldWidth: gridWorldWidthMeters,
+            worldHeight: gridWorldHeightMeters
+        ) else {
             return
         }
 
@@ -209,6 +230,8 @@ class ViewController: UIViewController, MTKViewDelegate, ARSessionDelegate {
             "grid": [
                 "cols": gridColumns,
                 "rows": gridRows,
+                "width": gridWorldWidthMeters,
+                "height": gridWorldHeightMeters,
                 "values": grid
             ]
         ]
@@ -219,7 +242,13 @@ class ViewController: UIViewController, MTKViewDelegate, ARSessionDelegate {
         }
     }
 
-    private func makeCameraRelativeDepthGrid(frame: ARFrame, columns: Int, rows: Int) -> [[[Float]]]? {
+    private func makeCameraRelativeDepthGrid(
+        frame: ARFrame,
+        columns: Int,
+        rows: Int,
+        worldWidth: Float,
+        worldHeight: Float
+    ) -> [[[Float]]]? {
         guard let sceneDepth = frame.smoothedSceneDepth ?? frame.sceneDepth else {
             return nil
         }
@@ -240,8 +269,44 @@ class ViewController: UIViewController, MTKViewDelegate, ARSessionDelegate {
         let intrinsics = frame.camera.intrinsics
         let imageResolution = frame.camera.imageResolution
         let scaleX = Float(depthWidth) / Float(imageResolution.width)
+        let scaleY = Float(depthHeight) / Float(imageResolution.height)
         let fx = intrinsics.columns.0.x * scaleX
+        let fy = intrinsics.columns.1.y * scaleY
         let cx = intrinsics.columns.2.x * scaleX
+        let cy = intrinsics.columns.2.y * scaleY
+        let halfWidth = max(worldWidth, 0.01) * 0.5
+        let halfHeight = max(worldHeight, 0.01) * 0.5
+
+        var minDepths = Array(repeating: Array(repeating: Float.greatestFiniteMagnitude, count: columns), count: rows)
+        var xAtMinDepth = Array(repeating: Array(repeating: Float(0), count: columns), count: rows)
+        var hasSample = Array(repeating: Array(repeating: false, count: columns), count: rows)
+
+        for yIndex in 0..<depthHeight {
+            let rowOffset = yIndex * stride
+            for xIndex in 0..<depthWidth {
+                let depth = buffer[rowOffset + xIndex]
+                guard depth.isFinite, depth > 0 else {
+                    continue
+                }
+
+                let xRelative = fx > 0 ? ((Float(xIndex) - cx) / fx) * depth : 0
+                let yRelative = fy > 0 ? ((Float(yIndex) - cy) / fy) * depth : 0
+                guard abs(xRelative) <= halfWidth, abs(yRelative) <= halfHeight else {
+                    continue
+                }
+
+                var col = Int(((xRelative + halfWidth) / (halfWidth * 2)) * Float(columns))
+                var row = Int(((yRelative + halfHeight) / (halfHeight * 2)) * Float(rows))
+                col = min(max(col, 0), columns - 1)
+                row = min(max(row, 0), rows - 1)
+
+                if !hasSample[row][col] || depth < minDepths[row][col] {
+                    minDepths[row][col] = depth
+                    xAtMinDepth[row][col] = xRelative
+                    hasSample[row][col] = true
+                }
+            }
+        }
 
         var values: [[[Float]]] = []
         values.reserveCapacity(rows)
@@ -251,19 +316,12 @@ class ViewController: UIViewController, MTKViewDelegate, ARSessionDelegate {
             rowValues.reserveCapacity(columns)
 
             for col in 0..<columns {
-                let u = (Float(col) + 0.5) / Float(columns)
-                let v = (Float(row) + 0.5) / Float(rows)
-
-                var xIndex = Int(u * Float(depthWidth))
-                var yIndex = Int(v * Float(depthHeight))
-                xIndex = min(max(xIndex, 0), depthWidth - 1)
-                yIndex = min(max(yIndex, 0), depthHeight - 1)
-
-                let depth = buffer[yIndex * stride + xIndex]
-                let clampedDepth = depth.isFinite ? max(depth, 0) : 0
-                let xRelative = fx > 0 ? ((Float(xIndex) - cx) / fx) * clampedDepth : 0
-
-                rowValues.append([xRelative, clampedDepth])
+                if hasSample[row][col] {
+                    rowValues.append([xAtMinDepth[row][col], minDepths[row][col]])
+                } else {
+                    let xCenter = ((Float(col) + 0.5) / Float(columns)) * worldWidth - halfWidth
+                    rowValues.append([xCenter, 0])
+                }
             }
 
             values.append(rowValues)
@@ -296,6 +354,21 @@ class ViewController: UIViewController, MTKViewDelegate, ARSessionDelegate {
         DispatchQueue.main.async { [weak self] in
             self?.onStreamingStatusUpdate?(message)
         }
+    }
+
+    private func readInfoPlistFloat(key: String, defaultValue: Float) -> Float {
+        if let number = Bundle.main.object(forInfoDictionaryKey: key) as? NSNumber {
+            let value = number.floatValue
+            return value > 0 ? value : defaultValue
+        }
+
+        if let stringValue = Bundle.main.object(forInfoDictionaryKey: key) as? String,
+           let value = Float(stringValue),
+           value > 0 {
+            return value
+        }
+
+        return defaultValue
     }
 
     deinit {

@@ -6,7 +6,7 @@ import Foundation
 import Metal
 import MetalKit
 import ARKit
-import MetalPerformanceShaders
+import simd
 
 protocol RenderDestinationProvider {
     var currentRenderPassDescriptor: MTLRenderPassDescriptor? { get }
@@ -27,6 +27,13 @@ let kImagePlaneVertexData: [Float] = [
 ]
 
 class Renderer {
+    struct ROIOverlayUniforms {
+        var rectMin: SIMD2<Float>
+        var rectMax: SIMD2<Float>
+        var edgeThickness: Float
+        var enabled: UInt32
+    }
+
     let session: ARSession
     let device: MTLDevice
     let inFlightSemaphore = DispatchSemaphore(value: kMaxBuffersInFlight)
@@ -44,19 +51,19 @@ class Renderer {
     // A texture used to store depth information from the current frame.
     var depthTexture: CVMetalTexture?
     
-    // A texture used to pass confidence information to the GPU for fog rendering.
+    // A texture used to pass confidence information to the GPU for depth color rendering.
     var confidenceTexture: CVMetalTexture?
-    
-    // A texture of the blurred depth data to pass to the GPU for fog rendering.
-    var filteredDepthTexture: MTLTexture!
-    // A filter used to blur the depth data for rendering fog.
-    var blurFilter: MPSImageGaussianBlur?
     
     // Captured image texture cache.
     var cameraImageTextureCache: CVMetalTextureCache!
     
     // The current viewport size.
     var viewportSize: CGSize = CGSize()
+
+    // ROI settings used by the on-screen overlay guide.
+    var gridWorldWidthMeters: Float = 2.0
+    var gridWorldHeightMeters: Float = 4.0
+    var overlayReferenceDepthMeters: Float = 2.5
     
     // Flag for viewport size changes.
     var viewportSizeDidChange: Bool = false
@@ -98,21 +105,19 @@ class Renderer {
             
             updateAppState()
             
-            applyGaussianBlur(commandBuffer: commandBuffer)
-            
-            // Pass the depth and confidence pixel buffers to the GPU to shade-in the fog.
+            // Pass depth and confidence buffers to the GPU to render the depth color view.
             if let renderPassDescriptor = renderDestination.currentRenderPassDescriptor, let currentDrawable = renderDestination.currentDrawable {
 
-                if let fogRenderEncoding = commandBuffer.makeRenderCommandEncoder(descriptor: renderPassDescriptor) {
+                if let depthColorRenderEncoding = commandBuffer.makeRenderCommandEncoder(descriptor: renderPassDescriptor) {
                     
                     // Set a label to identify this render pass in a captured Metal frame.
-                    fogRenderEncoding.label = "MyFogRenderEncoder"
+                    depthColorRenderEncoding.label = "MyDepthColorRenderEncoder"
 
-                    // Schedule the camera image and fog to be drawn to the screen.
-                    doFogRenderPass(renderEncoder: fogRenderEncoding)
+                    // Schedule the depth-colored scene to be drawn to the screen.
+                    doDepthColorRenderPass(renderEncoder: depthColorRenderEncoding)
 
                     // Finish encoding commands.
-                    fogRenderEncoding.endEncoding()
+                    depthColorRenderEncoding.endEncoding()
                 }
                 
                 // Schedule a present once the framebuffer is complete using the current drawable.
@@ -164,19 +169,19 @@ class Renderer {
         cameraImageTextureCache = textureCache
         
         // Define the shaders that will render the depth-colored image on the GPU.
-        let fogVertexFunction = defaultLibrary.makeFunction(name: "fogVertexTransform")!
-        let fogFragmentFunction = defaultLibrary.makeFunction(name: "depthColorFragmentShader")!
-        let fogPipelineStateDescriptor = MTLRenderPipelineDescriptor()
-        fogPipelineStateDescriptor.label = "DepthColorPipeline"
-        fogPipelineStateDescriptor.rasterSampleCount = renderDestination.sampleCount
-        fogPipelineStateDescriptor.vertexFunction = fogVertexFunction
-        fogPipelineStateDescriptor.fragmentFunction = fogFragmentFunction
-        fogPipelineStateDescriptor.vertexDescriptor = imagePlaneVertexDescriptor
-        fogPipelineStateDescriptor.colorAttachments[0].pixelFormat = renderDestination.colorPixelFormat
+        let depthColorVertexFunction = defaultLibrary.makeFunction(name: "depthColorVertexTransform")!
+        let depthColorFragmentFunction = defaultLibrary.makeFunction(name: "depthColorFragmentShader")!
+        let depthColorPipelineStateDescriptor = MTLRenderPipelineDescriptor()
+        depthColorPipelineStateDescriptor.label = "DepthColorPipeline"
+        depthColorPipelineStateDescriptor.rasterSampleCount = renderDestination.sampleCount
+        depthColorPipelineStateDescriptor.vertexFunction = depthColorVertexFunction
+        depthColorPipelineStateDescriptor.fragmentFunction = depthColorFragmentFunction
+        depthColorPipelineStateDescriptor.vertexDescriptor = imagePlaneVertexDescriptor
+        depthColorPipelineStateDescriptor.colorAttachments[0].pixelFormat = renderDestination.colorPixelFormat
 
         // Initialize the pipeline.
         do {
-            try depthColorPipelineState = device.makeRenderPipelineState(descriptor: fogPipelineStateDescriptor)
+            try depthColorPipelineState = device.makeRenderPipelineState(descriptor: depthColorPipelineStateDescriptor)
         } catch let error {
             print("Failed to create depth color pipeline state, error \(error)")
         }
@@ -259,71 +264,110 @@ class Renderer {
         // Update the texture coordinates of the image plane to aspect fill the viewport.
         let displayToCameraTransform = frame.displayTransform(for: .landscapeRight, viewportSize: viewportSize).inverted()
         let vertexData = imagePlaneVertexBuffer.contents().assumingMemoryBound(to: Float.self)
-        let fogVertexData = imagePlaneVertexBuffer.contents().assumingMemoryBound(to: Float.self)
         for index in 0...3 {
             let textureCoordIndex = 4 * index + 2
             let textureCoord = CGPoint(x: CGFloat(kImagePlaneVertexData[textureCoordIndex]), y: CGFloat(kImagePlaneVertexData[textureCoordIndex + 1]))
             let transformedCoord = textureCoord.applying(displayToCameraTransform)
             vertexData[textureCoordIndex] = Float(transformedCoord.x)
             vertexData[textureCoordIndex + 1] = Float(transformedCoord.y)
-            fogVertexData[textureCoordIndex] = Float(transformedCoord.x)
-            fogVertexData[textureCoordIndex + 1] = Float(transformedCoord.y)
         }
     }
-    
+
     // Schedules the depth-colored image to be rendered on the GPU.
-    func doFogRenderPass(renderEncoder: MTLRenderCommandEncoder) {
+    func doDepthColorRenderPass(renderEncoder: MTLRenderCommandEncoder) {
         guard let confidenceTexture = confidenceTexture,
-              filteredDepthTexture != nil else {
+              let depthTexture = depthTexture,
+              let currentFrame = session.currentFrame,
+              let depthTextureMTL = CVMetalTextureGetTexture(depthTexture),
+              let confidenceTextureMTL = CVMetalTextureGetTexture(confidenceTexture) else {
             return
         }
 
-        // Push a debug group that enables you to identify this render pass in a Metal frame capture.
-        renderEncoder.pushDebugGroup("FogPass")
-
-        // Set render command encoder state.
+        renderEncoder.pushDebugGroup("DepthColorPass")
         renderEncoder.setCullMode(.none)
         renderEncoder.setRenderPipelineState(depthColorPipelineState)
 
-        // Setup plane vertex buffers.
         renderEncoder.setVertexBuffer(imagePlaneVertexBuffer, offset: 0, index: 0)
         renderEncoder.setVertexBuffer(imagePlaneVertexBuffer, offset: 0, index: 1)
 
-        // Setup textures for the depth color fragment shader.
-        renderEncoder.setFragmentTexture(filteredDepthTexture, index: 0)
-        renderEncoder.setFragmentTexture(CVMetalTextureGetTexture(confidenceTexture), index: 1)
-        // Draw final quad to display
+        renderEncoder.setFragmentTexture(depthTextureMTL, index: 0)
+        renderEncoder.setFragmentTexture(confidenceTextureMTL, index: 1)
+
+        var overlayUniforms = makeROIOverlayUniforms(frame: currentFrame)
+        renderEncoder.setFragmentBytes(&overlayUniforms,
+                                       length: MemoryLayout<ROIOverlayUniforms>.stride,
+                                       index: 0)
+
         renderEncoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         renderEncoder.popDebugGroup()
     }
     
-    // MARK: - MPS Filter
-    
-    // Sets up a filter to process the depth texture.
-    func setupFilter(width: Int, height: Int) {
-        // Create a destination backing-store to hold the blurred result.
-        let filteredDepthDescriptor = MTLTextureDescriptor()
-        filteredDepthDescriptor.pixelFormat = .r32Float
-        filteredDepthDescriptor.width = width
-        filteredDepthDescriptor.height = height
-        filteredDepthDescriptor.usage = [.shaderRead, .shaderWrite]
-        filteredDepthTexture = device.makeTexture(descriptor: filteredDepthDescriptor)
-        blurFilter = MPSImageGaussianBlur(device: device, sigma: 5)
-    }
-    
-    // Schedules the depth texture to be blurred on the GPU using the `blurFilter`.
-    func applyGaussianBlur(commandBuffer: MTLCommandBuffer) {
-        guard let arDepthTexture = depthTexture, let depthTexture = CVMetalTextureGetTexture(arDepthTexture) else {
-            print("Error: Unable to apply the MPS filter.")
-            return
+    private func makeROIOverlayUniforms(frame: ARFrame) -> ROIOverlayUniforms {
+        guard let depthTexture = depthTexture,
+              let depthTextureMTL = CVMetalTextureGetTexture(depthTexture) else {
+            return ROIOverlayUniforms(rectMin: SIMD2<Float>(0, 0),
+                                      rectMax: SIMD2<Float>(1, 1),
+                                      edgeThickness: 0.0025,
+                                      enabled: 0)
         }
-        guard let blur = blurFilter else {
-            setupFilter(width: depthTexture.width, height: depthTexture.height)
-            return
+
+        let depthWidth = Float(depthTextureMTL.width)
+        let depthHeight = Float(depthTextureMTL.height)
+        guard depthWidth > 0, depthHeight > 0 else {
+            return ROIOverlayUniforms(rectMin: SIMD2<Float>(0, 0),
+                                      rectMax: SIMD2<Float>(1, 1),
+                                      edgeThickness: 0.0025,
+                                      enabled: 0)
         }
-        
-        let inputImage = MPSImage(texture: depthTexture, featureChannels: 1)
-        let outputImage = MPSImage(texture: filteredDepthTexture, featureChannels: 1)
-        blur.encode(commandBuffer: commandBuffer, sourceImage: inputImage, destinationImage: outputImage)
+
+        let intrinsics = frame.camera.intrinsics
+        let imageResolution = frame.camera.imageResolution
+        let scaleX = depthWidth / Float(imageResolution.width)
+        let scaleY = depthHeight / Float(imageResolution.height)
+
+        let fx = intrinsics.columns.0.x * scaleX
+        let fy = intrinsics.columns.1.y * scaleY
+        let cx = intrinsics.columns.2.x * scaleX
+        let cy = intrinsics.columns.2.y * scaleY
+
+        let halfWidth = max(gridWorldWidthMeters, 0.01) * 0.5
+        let halfHeight = max(gridWorldHeightMeters, 0.01) * 0.5
+        let referenceDepth = max(overlayReferenceDepthMeters, 0.1)
+
+        let uHalf = fx > 0 ? (fx * halfWidth / referenceDepth) / depthWidth : 0
+        let vHalf = fy > 0 ? (fy * halfHeight / referenceDepth) / depthHeight : 0
+        let uCenter = cx / depthWidth
+        let vCenter = cy / depthHeight
+
+        // Restrict the overlay to the camera UV region currently visible on screen after aspect-fill crop.
+        let displayToCameraTransform = frame.displayTransform(for: .landscapeRight, viewportSize: viewportSize).inverted()
+        let visibleCorners = [
+            CGPoint(x: 0, y: 0).applying(displayToCameraTransform),
+            CGPoint(x: 1, y: 0).applying(displayToCameraTransform),
+            CGPoint(x: 0, y: 1).applying(displayToCameraTransform),
+            CGPoint(x: 1, y: 1).applying(displayToCameraTransform)
+        ]
+        let visibleMinX = visibleCorners.map { Float($0.x) }.min() ?? 0
+        let visibleMaxX = visibleCorners.map { Float($0.x) }.max() ?? 1
+        let visibleMinY = visibleCorners.map { Float($0.y) }.min() ?? 0
+        let visibleMaxY = visibleCorners.map { Float($0.y) }.max() ?? 1
+
+        let minX = min(max(uCenter - uHalf, visibleMinX), visibleMaxX)
+        let maxX = min(max(uCenter + uHalf, visibleMinX), visibleMaxX)
+        let minY = min(max(vCenter - vHalf, visibleMinY), visibleMaxY)
+        let maxY = min(max(vCenter + vHalf, visibleMinY), visibleMaxY)
+
+        if maxX - minX < 0.0001 || maxY - minY < 0.0001 {
+            return ROIOverlayUniforms(rectMin: SIMD2<Float>(0, 0),
+                                      rectMax: SIMD2<Float>(1, 1),
+                                      edgeThickness: 0.0025,
+                                      enabled: 0)
+        }
+
+        return ROIOverlayUniforms(rectMin: SIMD2<Float>(minX, minY),
+                                  rectMax: SIMD2<Float>(maxX, maxY),
+                                  edgeThickness: 0.003,
+                                  enabled: 1)
     }
+
 }

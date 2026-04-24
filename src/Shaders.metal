@@ -18,22 +18,29 @@ typedef struct {
 typedef struct {
     float2 position;
     float2 texCoord;
-} FogVertex;
+} DepthVertex;
 
 typedef struct {
     float4 position [[position]];
     float2 texCoordCamera;
     float2 texCoordScene;
-} FogColorInOut;
+} DepthColorInOut;
 
-// Fog the image vertex function.
-vertex FogColorInOut fogVertexTransform(const device FogVertex* cameraVertices [[ buffer(0) ]],
-                                                         const device FogVertex* sceneVertices [[ buffer(1) ]],
-                                                         unsigned int vid [[ vertex_id ]]) {
-    FogColorInOut out;
+typedef struct {
+    float2 rectMin;
+    float2 rectMax;
+    float edgeThickness;
+    uint enabled;
+} ROIOverlayUniforms;
 
-    const device FogVertex& cv = cameraVertices[vid];
-    const device FogVertex& sv = sceneVertices[vid];
+// Vertex function for depth color rendering.
+vertex DepthColorInOut depthColorVertexTransform(const device DepthVertex* cameraVertices [[ buffer(0) ]],
+                                                 const device DepthVertex* sceneVertices [[ buffer(1) ]],
+                                                 unsigned int vid [[ vertex_id ]]) {
+    DepthColorInOut out;
+
+    const device DepthVertex& cv = cameraVertices[vid];
+    const device DepthVertex& sv = sceneVertices[vid];
 
     out.position = float4(cv.position, 0.0, 1.0);
     out.texCoordCamera = cv.texCoord;
@@ -76,9 +83,10 @@ half3 depthColorRamp(float depthMeters) {
 }
 
 // Depth color fragment function.
-fragment half4 depthColorFragmentShader(FogColorInOut in [[ stage_in ]],
+fragment half4 depthColorFragmentShader(DepthColorInOut in [[ stage_in ]],
 depth2d<float, access::sample> arDepthTexture [[ texture(0) ]],
-texture2d<uint> arDepthConfidence [[ texture(1) ]])
+texture2d<uint> arDepthConfidence [[ texture(1) ]],
+constant ROIOverlayUniforms& overlay [[ buffer(0) ]])
 {
     // Create an object to sample textures.
     constexpr sampler s(address::clamp_to_edge, filter::linear);
@@ -91,6 +99,20 @@ texture2d<uint> arDepthConfidence [[ texture(1) ]])
     const float confidenceScale = confidence == 0 ? 0.35 : (confidence == 1 ? 0.7 : 1.0);
 
     half3 depthColor = depthColorRamp(depth) * half(confidenceScale);
+
+    if (overlay.enabled != 0u) {
+        float2 uv = in.texCoordCamera;
+        bool insideRect = uv.x >= overlay.rectMin.x && uv.x <= overlay.rectMax.x &&
+                          uv.y >= overlay.rectMin.y && uv.y <= overlay.rectMax.y;
+        if (insideRect) {
+            float distToEdge = min(min(uv.x - overlay.rectMin.x, overlay.rectMax.x - uv.x),
+                                   min(uv.y - overlay.rectMin.y, overlay.rectMax.y - uv.y));
+            if (distToEdge <= overlay.edgeThickness) {
+                depthColor = mix(depthColor, half3(1.0h, 1.0h, 1.0h), 0.6h);
+            }
+        }
+    }
+
     return half4(depthColor, 1.0h);
 }
 

@@ -33,8 +33,6 @@
 		D66B2B5C2F956B980028DBC3 /* SocketStreamClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocketStreamClient.swift; sourceTree = "<group>"; };
 		D66B2B612F99353A0028DBC3 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		D66B2B632F9935F70028DBC3 /* Lidar-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Lidar-Bridging-Header.h"; sourceTree = "<group>"; };
-		D66B2B652F9937850028DBC3 /* Lidar-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Lidar-Bridging-Header.h"; sourceTree = "<group>"; };
-		D66B2B662F9937850028DBC3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -56,7 +54,6 @@
 				11FD6F4B22835A6B00775EAA /* src */,
 				11FD6F4A22835A6B00775EAA /* Products */,
 				46FF067DEC8D5FBEC3E65789 /* Configuration */,
-				D66B2B642F9937850028DBC3 /* Lidar */,
 			);
 			sourceTree = "<group>";
 		};
@@ -312,20 +309,20 @@
 				DEVELOPMENT_TEAM = TRART5678Z;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				EXCLUDED_ARCHS = arm64e;
-				INFOPLIST_FILE = ARDepthDataExample/Info.plist;
+				INFOPLIST_FILE = src/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				PRIVATE_HEADERS_FOLDER_PATH = "";
-				PRODUCT_BUNDLE_IDENTIFIER = "com.example.apple-samplecode.ARDepthDataExample${SAMPLE_CODE_DISAMBIGUATOR}${SAMPLE_CODE_DISAMBIGUATOR}";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.apple-samplecode.Lidar${SAMPLE_CODE_DISAMBIGUATOR}${SAMPLE_CODE_DISAMBIGUATOR}";
 				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = com.neelparpia.Lidar;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
-				SWIFT_OBJC_BRIDGING_HEADER = "ARDepthDataExample/ARDepthDataExampleSwift-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "src/Lidar-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -341,20 +338,20 @@
 				DEVELOPMENT_TEAM = TRART5678Z;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				EXCLUDED_ARCHS = arm64e;
-				INFOPLIST_FILE = ARDepthDataExample/Info.plist;
+				INFOPLIST_FILE = src/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				PRIVATE_HEADERS_FOLDER_PATH = "";
-				PRODUCT_BUNDLE_IDENTIFIER = "com.example.apple-samplecode.ARDepthDataExample${SAMPLE_CODE_DISAMBIGUATOR}${SAMPLE_CODE_DISAMBIGUATOR}";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.apple-samplecode.Lidar${SAMPLE_CODE_DISAMBIGUATOR}${SAMPLE_CODE_DISAMBIGUATOR}";
 				"PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*]" = com.neelparpia.Lidar;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
-				SWIFT_OBJC_BRIDGING_HEADER = "ARDepthDataExample/ARDepthDataExampleSwift-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "src/Lidar-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
