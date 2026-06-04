@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>SocketServerURL</key>
-	<string>http://192.168.4.45:8080</string>
+	<string>http://192.168.4.27:8080</string>
 	<key>GridWorldWidthMeters</key>
 	<integer>3</integer>
 	<key>GridWorldHeightMeters</key>

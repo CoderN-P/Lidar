@@ -19,17 +19,7 @@ extension MTKView: RenderDestinationProvider {
 
 class ViewController: UIViewController, MTKViewDelegate, ARSessionDelegate {
     private let metalView = MTKView(frame: .zero)
-    private let gridColumns = 50
-    private let gridRows = 20
-    private let defaultGridWorldWidthMeters: Float = 2.0
-    private let defaultGridWorldHeightMeters: Float = 4.0
     private let defaultOverlayReferenceDepthMeters: Float = 2.5
-    private lazy var gridWorldWidthMeters: Float = {
-        readInfoPlistFloat(key: "GridWorldWidthMeters", defaultValue: defaultGridWorldWidthMeters)
-    }()
-    private lazy var gridWorldHeightMeters: Float = {
-        readInfoPlistFloat(key: "GridWorldHeightMeters", defaultValue: defaultGridWorldHeightMeters)
-    }()
     private lazy var overlayReferenceDepthMeters: Float = {
         readInfoPlistFloat(key: "OverlayReferenceDepthMeters", defaultValue: defaultOverlayReferenceDepthMeters)
     }()
@@ -70,8 +60,6 @@ class ViewController: UIViewController, MTKViewDelegate, ARSessionDelegate {
 
         // Configure the renderer to draw to the view.
         renderer = Renderer(session: session, metalDevice: metalView.device!, renderDestination: metalView)
-        renderer.gridWorldWidthMeters = gridWorldWidthMeters
-        renderer.gridWorldHeightMeters = gridWorldHeightMeters
         renderer.overlayReferenceDepthMeters = overlayReferenceDepthMeters
         
         // Schedule the screen to be drawn for the first time.
@@ -180,7 +168,7 @@ class ViewController: UIViewController, MTKViewDelegate, ARSessionDelegate {
         switch event.name.lowercased() {
         case "pause":
             pauseStreaming()
-        case "reset":
+        case "emergency_stop": // Reset tracking on estop
             resetStreamingSession()
         case "connect", "disconnect", "error":
             publishStreamingStatus(for: socketClient?.connectionState)
@@ -211,27 +199,24 @@ class ViewController: UIViewController, MTKViewDelegate, ARSessionDelegate {
         }
 
         guard let grid = makeCameraRelativeDepthGrid(
-            frame: frame,
-            columns: gridColumns,
-            rows: gridRows,
-            worldWidth: gridWorldWidthMeters,
-            worldHeight: gridWorldHeightMeters
+            frame: frame
         ) else {
             return
         }
 
+        let cols = grid.first?.count ?? 0
+        let rows = grid.count
+
         let payload: [String: Any] = [
-            "timestamp": Date().timeIntervalSince1970,
+            "timestamp": Int64(Date().timeIntervalSince1970 * 1_000_000), // microseconds since epoch
             "camera": [
                 "x": pose.x,
                 "y": pose.y,
                 "theta": pose.theta
             ],
             "grid": [
-                "cols": gridColumns,
-                "rows": gridRows,
-                "width": gridWorldWidthMeters,
-                "height": gridWorldHeightMeters,
+                "cols": cols,
+                "rows": rows,
                 "values": grid
             ]
         ]
@@ -243,12 +228,8 @@ class ViewController: UIViewController, MTKViewDelegate, ARSessionDelegate {
     }
 
     private func makeCameraRelativeDepthGrid(
-        frame: ARFrame,
-        columns: Int,
-        rows: Int,
-        worldWidth: Float,
-        worldHeight: Float
-    ) -> [[[Float]]]? {
+        frame: ARFrame
+    ) -> [[Float]]? {
         guard let sceneDepth = frame.smoothedSceneDepth ?? frame.sceneDepth else {
             return nil
         }
@@ -266,65 +247,14 @@ class ViewController: UIViewController, MTKViewDelegate, ARSessionDelegate {
         let stride = CVPixelBufferGetBytesPerRow(depthMap) / MemoryLayout<Float32>.size
         let buffer = baseAddress.assumingMemoryBound(to: Float32.self)
 
-        let intrinsics = frame.camera.intrinsics
-        let imageResolution = frame.camera.imageResolution
-        let scaleX = Float(depthWidth) / Float(imageResolution.width)
-        let scaleY = Float(depthHeight) / Float(imageResolution.height)
-        let fx = intrinsics.columns.0.x * scaleX
-        let fy = intrinsics.columns.1.y * scaleY
-        let cx = intrinsics.columns.2.x * scaleX
-        let cy = intrinsics.columns.2.y * scaleY
-        let halfWidth = max(worldWidth, 0.01) * 0.5
-        let halfHeight = max(worldHeight, 0.01) * 0.5
-
-        var minDepths = Array(repeating: Array(repeating: Float.greatestFiniteMagnitude, count: columns), count: rows)
-        var xAtMinDepth = Array(repeating: Array(repeating: Float(0), count: columns), count: rows)
-        var hasSample = Array(repeating: Array(repeating: false, count: columns), count: rows)
+        var values = Array(repeating: Array(repeating: Float(0), count: depthWidth), count: depthHeight)
 
         for yIndex in 0..<depthHeight {
             let rowOffset = yIndex * stride
             for xIndex in 0..<depthWidth {
                 let depth = buffer[rowOffset + xIndex]
-                guard depth.isFinite, depth > 0 else {
-                    continue
-                }
-
-                let xRelative = fx > 0 ? ((Float(xIndex) - cx) / fx) * depth : 0
-                let yRelative = fy > 0 ? ((Float(yIndex) - cy) / fy) * depth : 0
-                guard abs(xRelative) <= halfWidth, abs(yRelative) <= halfHeight else {
-                    continue
-                }
-
-                var col = Int(((xRelative + halfWidth) / (halfWidth * 2)) * Float(columns))
-                var row = Int(((yRelative + halfHeight) / (halfHeight * 2)) * Float(rows))
-                col = min(max(col, 0), columns - 1)
-                row = min(max(row, 0), rows - 1)
-
-                if !hasSample[row][col] || depth < minDepths[row][col] {
-                    minDepths[row][col] = depth
-                    xAtMinDepth[row][col] = xRelative
-                    hasSample[row][col] = true
-                }
+                values[yIndex][xIndex] = depth.isFinite && depth > 0 ? depth : 0
             }
-        }
-
-        var values: [[[Float]]] = []
-        values.reserveCapacity(rows)
-
-        for row in 0..<rows {
-            var rowValues: [[Float]] = []
-            rowValues.reserveCapacity(columns)
-
-            for col in 0..<columns {
-                if hasSample[row][col] {
-                    rowValues.append([xAtMinDepth[row][col], minDepths[row][col]])
-                } else {
-                    let xCenter = ((Float(col) + 0.5) / Float(columns)) * worldWidth - halfWidth
-                    rowValues.append([xCenter, 0])
-                }
-            }
-
-            values.append(rowValues)
         }
 
         return values
